@@ -11,7 +11,7 @@ tags: [todo, working]
 
 ## Now
 
-- [ ]
+- [ ] Start [[Cycle 1]] with [[Habit template format]]
 
 ## Next
 
