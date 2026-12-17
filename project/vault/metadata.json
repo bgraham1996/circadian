@@ -1,6 +1,7 @@
 {
   "name": "circadia",
   "version": "0.1.0",
+  "project-code" : "CIRC001",
   "branchVersion": "0.1.0-dev",
   "cycle": "active"
 }

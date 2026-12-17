@@ -1,0 +1,51 @@
+{
+  metadata : {
+    id : ""
+  },
+  
+  header : {
+    name : "",
+    tags: [],
+    projectCodes : []
+    
+  },
+
+  schedule : {
+    toplevel : {
+      time : "00:30",
+      scoring : {
+        mode : {
+          binary : "True",
+          timer : "False",
+          length : "00:00"
+              },
+        rewards : {
+          points : 1,
+          streak : 7,
+          streakBonus : 3
+        },
+                }
+      },
+    cycle : {
+      weekwise : {
+        on : "True"
+                  },
+      monthwise : {
+        on : "False"
+                  },
+      quarterwise : {
+        on : "False"
+                    },
+
+  yearwise : {
+        on : "False"
+              }
+            },
+
+    repeats : {
+      all : "True",
+      cycles : []
+}
+}
+}
+
