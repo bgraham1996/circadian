@@ -13,7 +13,7 @@
 Running it twice creates nothing new. A failing sink never rolls back task
 creation: its error is reported and the next run sends again (sinks must be
 safe to re-send to). `dry_run=True` changes nothing anywhere and reports what
-would happen.
+would happen, including the text of any note a sink would write (`preview`).
 
 Catch-up only applies to templates that already have tasks: a brand-new
 template starts from its live instances rather than a backlog of missed ones.
@@ -46,6 +46,7 @@ class RunReport:
     missed: tuple[Task, ...] = ()  # tasks marked missed this run (expired, or created already expired)
     sent: dict[str, int] = field(default_factory=dict)  # sink → tasks sent (or that would be)
     errors: tuple[str, ...] = ()  # bad templates, sink problems; none are fatal
+    previews: dict[str, tuple[str, str | None]] = field(default_factory=dict)  # dry run: sink → (where, text)
 
     @property
     def ok(self) -> bool:
@@ -62,6 +63,12 @@ class RunReport:
         for name, n in self.sent.items():
             lines.append(f"  {'would send' if self.dry_run else 'sent'} {n} task(s) to {name}")
         lines += [f"  ! {e}" for e in self.errors]
+        for name, (where, text) in self.previews.items():
+            if text is None:
+                lines.append(f"  {name} would not write {where} (nothing to show)")
+            else:
+                lines.append(f"  {name} would write {where}:")
+                lines += [f"    | {line}" for line in text.splitlines()]
         return lines
 
 
@@ -121,6 +128,7 @@ def populate(
     if dry_run:
         live += [t for t in created if not is_expired(t.expires_at, now)]
     sent: dict[str, int] = {}
+    previews: dict[str, tuple[str, str | None]] = {}
     for sink in sinks:
         problems = sink.check()
         if problems:
@@ -129,6 +137,12 @@ def populate(
             continue
         if dry_run:
             sent[sink.name] = len(live)
+            preview = getattr(sink, "preview", None)
+            if preview is not None:
+                try:
+                    previews[sink.name] = preview(day, live)
+                except Exception as e:
+                    errors.append(f"sink {sink.name}: preview failed: {type(e).__name__}: {e}")
             continue
         try:
             refs = sink.send(day, live)
@@ -152,6 +166,7 @@ def populate(
         missed=tuple(missed),
         sent=sent,
         errors=tuple(errors),
+        previews=previews,
     )
 
     # 5. record the run
