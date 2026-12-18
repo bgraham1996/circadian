@@ -223,7 +223,8 @@ def test_dry_run_changes_nothing(world):
 def test_summary_lines(world):
     world.write(habit("vitamins"))
     lines = world.run(ldn(2026, 12, 18)).summary()
-    assert lines[0] == "1 active template(s); created 1 task(s), 0 missed"
+    assert lines[0] == "collect marked 0 task(s) done"
+    assert lines[1] == "1 active template(s); created 1 task(s), 0 missed"
     assert "  + Vitamins (2026-12-18)" in lines
     assert "  sent 1 task(s) to memory" in lines
 
