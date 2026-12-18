@@ -135,7 +135,7 @@ def vault(tmp_path, folders=("Habits",)):
 
 def test_obsidian_note_path(tmp_path):
     sink = ObsidianSink(ObsidianSettings(vault_path=tmp_path))
-    assert sink.note_for(DAY) == tmp_path / "Habits/2026-12-18.md"
+    assert sink.note_for(DAY) == tmp_path / "Habits/H-2026-12-18.md"
 
 
 def test_obsidian_check_healthy(tmp_path):
