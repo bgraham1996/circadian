@@ -16,7 +16,9 @@ tags: [todo, working]
 - [x] [[Config service]] and [[Sink interface - where tasks are sent]] (merged 2026-12-18)
 - [x] [[SQLite schema and repository]] and [[Schedule engine - when is a task due]] (merged 2026-12-18)
 - [x] [[Populate command]] (merged 2026-12-18)
-- [ ] Next: [[Obsidian sink - daily habit note]]
+- [x] [[Obsidian sink - daily habit note]] (merged 2026-12-18)
+- [ ] Decide: keep habit checkboxes out of vault-wide Tasks queries?
+- [ ] Next: [[Obsidian completions - reading ticks back]]
 
 ## Next
 

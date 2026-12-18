@@ -165,9 +165,6 @@ def test_obsidian_check_vault_problems(tmp_path):
     assert any("isn't a vault" in p for p in not_a_vault)
 
 
-def test_obsidian_send_and_collect_not_built_yet(tmp_path):
-    sink = ObsidianSink(ObsidianSettings(vault_path=tmp_path))
+def test_obsidian_collect_not_built_yet(tmp_path):
     with pytest.raises(NotImplementedError):
-        sink.send(DAY, [task(1)])
-    with pytest.raises(NotImplementedError):
-        sink.collect()
+        ObsidianSink(ObsidianSettings(vault_path=tmp_path)).collect()

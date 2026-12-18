@@ -34,7 +34,8 @@ It prints a summary, and exits non-zero if anything was reported.
 - **A failing sink doesn't undo anything.** The tasks stay in the database, the error is reported,
   and the next run sends again. A sink whose settings are wrong (e.g. the vault isn't there) is
   skipped with its problems listed, rather than written to.
-- **`--dry-run`** changes nothing anywhere and reports what it would create, mark missed and send.
+- **`--dry-run`** changes nothing anywhere and reports what it would create, mark missed and send,
+  including the full text of the habit note it would write.
 
 ## Known gaps
 
@@ -42,5 +43,3 @@ It prints a summary, and exits non-zero if anything was reported.
   time. Handled by [[Pause and retire templates]] in cycle 2.
 - Every run re-sends today's tasks to every sink; the Obsidian sink decides whether the note needs
   rewriting.
-- Until [[Obsidian sink - daily habit note]] is done, the Obsidian sink reports "send failed" on
-  every run (tasks are still created).
