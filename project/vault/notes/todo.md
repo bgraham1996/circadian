@@ -13,7 +13,8 @@ tags: [todo, working]
 
 - [x] Start [[Cycle 1]] with [[Habit template format]] (2026-12-18)
 - [x] Merge `cycle-1/habit-templates` (template format + model) (2026-12-18)
-- [ ] Next: [[Config service]] and [[Sink interface - where tasks are sent]], then [[SQLite schema and repository]] and [[Schedule engine - when is a task due]]
+- [x] [[Config service]] and [[Sink interface - where tasks are sent]] (merged 2026-12-18)
+- [ ] Next: [[SQLite schema and repository]] and [[Schedule engine - when is a task due]]
 
 ## Next
 
