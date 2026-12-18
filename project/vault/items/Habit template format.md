@@ -1,20 +1,20 @@
 ---
 FileType: 🚥 Dev Item
 Type: Tech-Debt
-Status: Planned
+Status: Done
 Priority: 🔴
 Bucket: data
 Cycle: "1"
 DependsOn: 
-StartDate: 
-EndDate: 
+StartDate: 2026-12-18
+EndDate: 2026-12-18
 tags: [data, schema, templates]
 ---
 # Summary
 `app/habit_templates/base_habit.json` is the first sketch of a habit template, but it isn't valid JSON: keys are unquoted, booleans are strings (`"True"`), and the nesting is uneven. Every other part of circadia reads templates, so settle the format first.
 
 # Development Plan
-- [ ] Rewrite `base_habit.json` as valid JSON. Proposed shape:
+- [x] Rewrite `base_habit.json` as valid JSON. Proposed shape:
   ```json
   {
     "version": 1,
@@ -44,8 +44,12 @@ tags: [data, schema, templates]
   - `mode` is `binary` or `timer`, replacing the two string booleans; `length` becomes `target_minutes`. For now a timer habit is completed by a tick like any other; `target_minutes` is only shown on the task (e.g. "Read (30 min)").
   - `active` decides whether populate uses the template.
   - `version` lets the format change later.
-- [ ] Write the format down in `docs/habit-template-format.md`.
-- [ ] A test that every shipped template parses and validates.
+- [x] Write the format down in [[habit-template-format]] (vault `docs/`).
+- [x] A test that every shipped template parses and validates (`tests/test_habit_model.py`).
+
+# Progress
+- **2026-12-18:** built on branch `cycle-1/habit-templates`. `base_habit.json` is now the proposed shape (a daily binary habit). Format doc written. Beyond the proposal: only `version`, `id`, `name`, `schedule.period` are required, the rest have defaults; unknown keys are errors; `id` must be lowercase-with-dashes; `target_minutes` must be 0 for binary habits. Still open: how dates missing from a period (31st, Feb 29) resolve, for the schedule engine.
+- Merged into `master` 2026-12-18.
 
 # Decisions
 - **Templates aren't live** (Ben, 2026-12-17). Tasks copy what they need at creation time.

@@ -10,7 +10,7 @@ tags: [design, plan, roadmap]
 
 *The plan for circadia across its first cycles: the model, what each cycle delivers, the build order, the decisions the items share, and the questions still open. Each feature's own plan is in its dev item on the [[Dev Items]] board; each cycle has a note in `cycles/`.*
 
-Status: **planning** (2026-12-17, revised three times the same day as Ben answered each round of questions). No open questions remain for cycles 1 and 2. Nothing is built yet. What exists: a draft habit template (`app/habit_templates/base_habit.json`), empty stubs for the habit model (`app/data_models/habit.py`), a config lib (`libs/config/`) and an Obsidian lib (`libs/apis/obsidian/`), and a project code (`CIRC001`) in `metadata.json`.
+Status: **planning** (2026-12-17, revised three times the same day as Ben answered each round of questions). No open questions remain for cycles 1 and 2. **Update 2026-12-18:** Cycle 1 started; the template format and model are built (see [[Habit template format]], [[Habit template model]]). Before that, what existed: a draft habit template (`app/habit_templates/base_habit.json`), empty stubs for the habit model (`app/data_models/habit.py`), a config lib (`libs/config/`) and an Obsidian lib (`libs/apis/obsidian/`), and a project code (`CIRC001`) in `metadata.json`.
 
 ## How circadia works
 
