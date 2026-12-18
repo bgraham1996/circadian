@@ -20,7 +20,7 @@ from .base import Completion
 @dataclass(frozen=True)
 class ObsidianSettings:
     vault_path: Path = Path("~/Vaults/Immrama/Immrama")
-    note_path: str = "Habits/{date}.md"  # relative to the vault; {date} → YYYY-MM-DD
+    note_path: str = "Habits/H-{date}.md"  # relative to the vault; {date} → YYYY-MM-DD
 
 
 class ObsidianSink:

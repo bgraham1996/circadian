@@ -149,7 +149,7 @@ def test_circadia_defaults():
         week_starts_on="mon",
         sinks=("obsidian",),
     )
-    assert s.sinks["obsidian"] == ObsidianSettings(vault_path=HOME / "Vaults/Immrama/Immrama", note_path="Habits/{date}.md")
+    assert s.sinks["obsidian"] == ObsidianSettings(vault_path=HOME / "Vaults/Immrama/Immrama", note_path="Habits/H-{date}.md")
     assert s.sinks["memory"] == MemorySettings()
     assert s.source is None
 
@@ -216,7 +216,7 @@ def test_explain_marks_where_each_value_came_from():
     assert rows["circadia.week_starts_on"] == ("sun", "file")
     assert rows["circadia.db_path"] == (str(HOME / ".local/share/circadia/circadia.db"), "default")
     assert rows["circadia.sinks"] == (["obsidian"], "default")
-    assert rows["sinks.obsidian.note_path"] == ("Habits/{date}.md", "default")
+    assert rows["sinks.obsidian.note_path"] == ("Habits/H-{date}.md", "default")
 
 
 # --------------------------------------------------------------------------- #
