@@ -1,10 +1,10 @@
 ---
-StartDate:
+StartDate: 2026-12-18
 EndDate:
 Version: 0.1.0
 Priority: 🔴
-Status: Planned
-DevStatus: Not started
+Status: In Progress
+DevStatus: In progress
 Cycle: "1"
 ReviewCount: 0
 ---
