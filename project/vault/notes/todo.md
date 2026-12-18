@@ -20,7 +20,8 @@ tags: [todo, working]
 - [ ] Decide: keep habit checkboxes out of vault-wide Tasks queries?
 - [x] [[Obsidian completions - reading ticks back]] (merged 2026-12-18)
 - [x] [[Scoring and streaks]] (merged 2026-12-18)
-- [ ] Next: [[CLI v1]]
+- [x] [[CLI v1]] (merged 2026-12-18)
+- [ ] Close [[Cycle 1]] and plan [[Cycle 2]]
 
 ## Next
 

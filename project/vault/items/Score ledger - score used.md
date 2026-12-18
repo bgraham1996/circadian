@@ -24,6 +24,9 @@ Points are just a score for now, but you want to be able to record **score used*
 # Decisions
 - **Points are just a score; a "score used" entry is wanted early** (Ben, 2026-12-17).
 
+# Notes from cycle 1 (2026-12-18)
+- Cycle 1 already built `ScoreRepository` (`add_entry`, `list`, `total`; `used` must be ≤ 0) and `Scorer.score()` includes entries, so this item is mostly the CLI/TUI commands and the balance refusal. `circadia score` shows the total but has no `use`/`adjust`/`history` subcommands yet.
+
 # Dependencies
 ##### Depends on
 - [[Scoring and streaks]]

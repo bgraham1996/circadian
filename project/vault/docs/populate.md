@@ -8,13 +8,12 @@ tags: [docs, populate]
 # Populate
 
 *The main command: it turns active habit templates into today's tasks and sends them to your sinks.
-Code: `app/populate.py`. Until [[CLI v1]] adds `circadia populate`, run it with
-`uv run python -m app.populate [--dry-run]`.*
+Code: `app/populate.py`. Run it with `circadia populate [--dry-run]` (see [[cli]]).*
 
 ## What one run does
 
 0. **Collects** ticks from the sinks first (`app/collect.py`; also runnable on its own with
-   `uv run python -m app.collect [--dry-run]`), so a habit ticked before it expired is done before
+   `circadia collect`), so a habit ticked before it expired is done before
    step 2 could mark it missed.
 1. **Loads templates** from `templates_dir` (see [[configuration]]). Only `active` ones are used. A
    broken file is reported and skipped; it never stops the run.

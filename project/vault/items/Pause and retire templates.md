@@ -20,6 +20,9 @@ Pause a habit for a while (holiday, illness) without breaking its streak, or ret
 - [ ] The schedule engine and scoring read pause ranges.
 - [ ] Tests: pause mid-streak, pause across a period boundary, retire keeps the score.
 
+# Notes from cycle 1 (2026-12-18)
+- Known gap from cycle 1 ([[populate]] doc): setting `active: false` and back to `true` makes the next populate catch up the paused days as missed tasks, which breaks the streak. Pauses should also stop that catch-up.
+
 # Dependencies
 ##### Depends on
 - [[Template management]]

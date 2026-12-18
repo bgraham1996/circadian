@@ -8,7 +8,7 @@ tags: [docs, scoring]
 # Score and streaks
 
 *How circadia turns done tasks into numbers. Code: `app/scoring.py` (`Scorer`). `circadia score`
-will show these once [[CLI v1]] lands.*
+shows them (see [[cli]]).*
 
 ## Score
 

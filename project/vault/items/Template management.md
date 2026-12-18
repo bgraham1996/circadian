@@ -21,6 +21,9 @@ Make templates easy to create and change without hand-editing JSON: new from the
 - [ ] `circadia templates show ID` lists its recent tasks, noting which template versions (`template_hash`) produced them.
 - [ ] Tests: new → valid file, enable/disable effect on the next populate, preset validation.
 
+# Notes from cycle 1 (2026-12-18)
+- Cycle 1 already built `circadia templates [--all]` (schedule, next due, current streak) and `circadia templates check`; `Task.template_hash` is stored, ready for `templates show`.
+
 # Dependencies
 ##### Depends on
 - [[Habit template format]]

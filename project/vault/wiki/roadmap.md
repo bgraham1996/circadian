@@ -2,7 +2,7 @@
 type: wiki
 subtype: design
 created: 2026-12-17
-updated: 2026-12-17
+updated: 2026-12-18
 tags: [design, plan, roadmap]
 ---
 
@@ -10,7 +10,7 @@ tags: [design, plan, roadmap]
 
 *The plan for circadia across its first cycles: the model, what each cycle delivers, the build order, the decisions the items share, and the questions still open. Each feature's own plan is in its dev item on the [[Dev Items]] board; each cycle has a note in `cycles/`.*
 
-Status: **planning** (2026-12-17, revised three times the same day as Ben answered each round of questions). No open questions remain for cycles 1 and 2. **Update 2026-12-18:** Cycle 1 started; the template format and model are merged; the config service and sink interface are merged; storage and the schedule engine are merged; populate is merged; the Obsidian sink writes the daily note (merged) and collect reads ticks back (merged); scoring and streaks are built (see [[Scoring and streaks]], [[scoring]]). Before that, what existed: a draft habit template (`app/habit_templates/base_habit.json`), empty stubs for the habit model (`app/data_models/habit.py`), a config lib (`libs/config/`) and an Obsidian lib (`libs/apis/obsidian/`), and a project code (`CIRC001`) in `metadata.json`.
+Status: **Cycle 1 built** (2026-12-18). All eleven items are merged to `master`, ending with [[CLI v1]]. The plan was made on 2026-12-17 (three rounds of Ben's answers); decisions made while building are listed under *Decided while building* below. User docs: [[cli]], [[habit-template-format]], [[configuration]], [[populate]], [[habit-note]], [[scoring]]. Engineering overview: [[design]].
 
 ## How circadia works
 
@@ -90,22 +90,35 @@ flowchart LR
 - **Points are just a score**, but **"score used" entries** go into the database early (cycle 2).
 - **Hourglass integration is parked.** It may come back later.
 
-### Proposed (my recommendation; assumed until you say otherwise)
+### Proposed, then built as proposed (2026-12-18)
 
 - **Templates live in a configurable folder** (`templates_dir`, default `~/.config/circadia/habits/`). `app/habit_templates/base_habit.json` is the blank you copy from.
 - **Populate catches up.** If the machine was off at 00:30, the next run creates whatever is due and hasn't been created yet. A unique key `(template, period, instance)` makes this safe.
 - **A task's day is the day it was created for**, so the separate "day starts at 04:00" setting from the first draft is dropped. `create_at` already sets the day boundary.
-- **Unfinished tasks expire at the end of their period.** An open daily task becomes `missed` when the day ends; a quarterly one when the quarter ends. A missed task breaks the streak.
+- **Unfinished tasks expire at the end of their period.** An open daily task becomes `missed` when the day ends; a quarterly one when the quarter ends. A missed task breaks the streak. *(As built: the period ends at the next period's `create_at`, e.g. 00:30 to 00:30.)*
 - **Streak bonuses are stored on the task** when it's completed (like the points), so they can't change retroactively either.
 - **SQLite via `libs/db`**, with numbered SQL migrations (as in hourglass).
 - **The CLI entry point is `circadia`** (`[project.scripts]` → `app/cli.py`). `main.py` stays the devenv router (`doctor | add-lib | …`).
+
+### Decided while building (2026-12-18)
+
+- **Config is YAML** (Ben), not TOML: `~/.config/circadia/config.yaml`, with commented defaults shipped as `app/config.default.yaml`. Adds PyYAML.
+- **Habit notes are named `Habits/H-YYYY-MM-DD.md`** (Ben's edit to the default config).
+- **Dates missing from a period fall on its last day** (31st → 30th, Feb 29 → Feb 28).
+- **Catch-up only for habits that already have tasks**, so a new habit starts today rather than with a backlog of missed tasks.
+- **"Missed" is judged by expiry time** (proposed; Ben to confirm): a task counts as missed once it has expired undone, which is when populate marks it. Lets past-dated questions work.
+- **Streaks count periods**; gaps with no tasks don't break them; skipped tasks are neutral.
+- **Stored times are UTC**; the schedule uses the machine's zone (`$TZ`, else /etc/localtime).
+- **Ticks keep their source**: `completed_via` = `obsidian` or `cli` (later `tui`). `circadia done` and collect share one code path.
+- **Populate sends today's live tasks on every run** and the Obsidian sink only rewrites a note when it changed (instead of tracking "out of date").
 
 ## Open questions
 
 None for cycles 1 and 2.
 
 - **Deferred to cycle 3:** the cross-tool project code scheme, and which api is the second sink.
-- **To check while building the Obsidian sink:** Immrama's Tasks plugin will pick up the habit checkboxes in vault-wide queries. Fine, or filter them out?
+- **Tasks plugin:** the habit checkboxes show up in vault-wide Tasks queries (no global filter). Tracked as [[Keep habit checkboxes out of Tasks queries]].
+- **"Missed = expired undone"** (see above): confirm or change.
 
 ## Related
 

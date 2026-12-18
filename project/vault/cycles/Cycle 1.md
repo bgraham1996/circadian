@@ -9,6 +9,9 @@ Cycle: "1"
 ReviewCount: 0
 ---
 
+> [!summary] **Status 2026-12-18** (day 1)
+> All 11 items Done and merged to `master` (CLI v1 merged 2026-12-18; 300 tests pass). Every "done when" below is met. Ready to close (retro + carry-overs) when Ben says so. Open questions for Ben: the Tasks-query item (Backlog: "Keep habit checkboxes out of Tasks queries"); whether "missed = expired undone" is the right rule ([[Scoring and streaks]]).
+
 # Cycle Objectives
 **Core loop:** templates → populate → Obsidian note → collect → score.
 

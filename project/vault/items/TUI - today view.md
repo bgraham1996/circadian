@@ -28,6 +28,9 @@ A Textual TUI (`circadia tui`) for looking at and managing everything in one pla
 - **Textual** (Ben, 2026-12-17).
 - **Tasks must be checkable from the TUI, not only from Obsidian** (Ben, 2026-12-17).
 
+# Notes from cycle 1 (2026-12-18)
+- Use `app.collect.apply_completion(..., via="tui")` for checking off (what `circadia done` uses) and `TaskRepository.undo_done` for undo. Undo has the same caveat as the CLI: a tick still in the Obsidian note is collected again (see [[Undo unticks the habit note]]).
+
 # Dependencies
 ##### Depends on
 - [[CLI v1]]
