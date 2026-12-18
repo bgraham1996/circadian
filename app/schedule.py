@@ -25,6 +25,7 @@ from __future__ import annotations
 
 import calendar
 import os
+import re
 from dataclasses import dataclass
 from datetime import UTC, date, datetime, time, timedelta
 from pathlib import Path
@@ -193,3 +194,45 @@ def local_zone() -> ZoneInfo:
         return ZoneInfo(name) if name else ZoneInfo("UTC")
     except (ZoneInfoNotFoundError, ValueError):
         return ZoneInfo("UTC")
+
+
+def next_due(
+    template: HabitTemplate,
+    now: datetime,
+    *,
+    week_starts_on: str = "mon",
+    tz: ZoneInfo | None = None,
+) -> datetime | None:
+    """When the template's next task will be created (UTC), strictly after `now`."""
+    _require_aware(now, "now")
+    tz = tz or local_zone()
+    now = now.astimezone(UTC)
+    period, create_at = template.schedule.period, template.schedule.create_at
+    span = period_of(period, now.astimezone(tz).date(), week_starts_on)
+    for _ in range(3):  # this period, or the next; a third guards against an all-past period edge
+        upcoming = [
+            at_local(day, create_at, tz)
+            for _, day in instance_dates(template, span, week_starts_on)
+        ]
+        later = sorted(t for t in upcoming if t > now)
+        if later:
+            return later[0]
+        span = period_of(period, span.end, week_starts_on)
+    return None
+
+
+_KIND_PATTERNS = [
+    (re.compile(r"^\d{4}-\d{2}-\d{2}$"), Period.DAY),
+    (re.compile(r"^\d{4}-W\d{2}$"), Period.WEEK),
+    (re.compile(r"^\d{4}-\d{2}$"), Period.MONTH),
+    (re.compile(r"^\d{4}-Q\d$"), Period.QUARTER),
+    (re.compile(r"^\d{4}$"), Period.YEAR),
+]
+
+
+def period_kind(period_key: str) -> Period | None:
+    """Which kind of period a key names: `2026-W51` → week. None if unrecognised."""
+    for pattern, kind in _KIND_PATTERNS:
+        if pattern.match(period_key):
+            return kind
+    return None

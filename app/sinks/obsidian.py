@@ -35,8 +35,8 @@ from datetime import UTC, date, datetime, time, timedelta
 from pathlib import Path, PurePosixPath
 from zoneinfo import ZoneInfo
 
-from app.data_models.habit import Task, TaskStatus
-from app.schedule import at_local, local_zone
+from app.data_models.habit import Period, Task, TaskStatus
+from app.schedule import at_local, local_zone, period_kind
 from libs.apis.obsidian import (
     BlockError,
     ChecklistItem,
@@ -220,20 +220,16 @@ class NoteScan:
 # Layout (placeholder until the note template item)
 # --------------------------------------------------------------------------- #
 
-_PERIOD_WORD = [
-    (re.compile(r"^\d{4}-\d{2}-\d{2}$"), ""),
-    (re.compile(r"^\d{4}-W\d{2}$"), "this week"),
-    (re.compile(r"^\d{4}-\d{2}$"), "this month"),
-    (re.compile(r"^\d{4}-Q\d$"), "this quarter"),
-    (re.compile(r"^\d{4}$"), "this year"),
-]
+_PERIOD_WORD = {
+    Period.WEEK: "this week",
+    Period.MONTH: "this month",
+    Period.QUARTER: "this quarter",
+    Period.YEAR: "this year",
+}
 
 
 def _period_word(period_key: str) -> str:
-    for pattern, word in _PERIOD_WORD:
-        if pattern.match(period_key):
-            return word
-    return ""
+    return _PERIOD_WORD.get(period_kind(period_key), "")
 
 
 def render_line(task: Task) -> str:

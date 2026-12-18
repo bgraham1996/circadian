@@ -264,3 +264,18 @@ def test_local_zone(monkeypatch):
     assert local_zone() == ZoneInfo("UTC")
     monkeypatch.delenv("TZ")
     assert isinstance(local_zone(), ZoneInfo)
+
+
+# --------------------------------------------------------------------------- #
+# next_due
+# --------------------------------------------------------------------------- #
+
+
+def test_next_due():
+    from app.schedule import next_due
+    assert next_due(tpl("day", create_at="00:30"), ldn(2026, 12, 18, 9), tz=LONDON) == ldn(2026, 12, 19, 0, 30)
+    assert next_due(tpl("day", create_at="10:00"), ldn(2026, 12, 18, 9), tz=LONDON) == ldn(2026, 12, 18, 10, 0)
+    weekly = tpl("week", ["mon", "thu"], create_at="06:00")
+    assert next_due(weekly, ldn(2026, 12, 15, 9), tz=LONDON) == ldn(2026, 12, 17, 6, 0)  # Tue → Thu
+    assert next_due(weekly, ldn(2026, 12, 18, 9), tz=LONDON) == ldn(2026, 12, 21, 6, 0)  # Fri → next Mon
+    assert next_due(tpl("year", ["03-21"]), ldn(2026, 12, 18), tz=LONDON) == ldn(2027, 3, 21, 0, 30)
