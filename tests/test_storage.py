@@ -241,3 +241,13 @@ def test_runs(conn):
     assert last == second
     assert last.errors == ("sink obsidian: vault missing",)
     assert last.finished_at is None
+
+
+def test_live_and_has_any(tasks):
+    old, _ = tasks.create_if_absent(make_task(day=date(2026, 12, 17)), NOW)  # expired at 18th 00:00
+    today, _ = tasks.create_if_absent(make_task(), NOW)
+    walk, _ = tasks.create_if_absent(make_task(replace(TEMPLATE, id="walk")), NOW)
+    tasks.mark_done(today.id, NOW)
+    tasks.mark_missed(walk.id)
+    assert [t.id for t in tasks.live(NOW)] == [today.id]  # done counts as live; missed and expired don't
+    assert tasks.has_any("read") and tasks.has_any("walk") and not tasks.has_any("nope")

@@ -103,6 +103,19 @@ class TaskRepository:
         )
         return [_row_to_task(r) for r in rows]
 
+    def live(self, now: datetime) -> list[Task]:
+        """Open or done tasks that haven't expired: what the sinks should be showing now."""
+        rows = self.conn.execute(
+            f"SELECT {_COLUMNS} FROM tasks WHERE status IN ('open', 'done') AND expires_at_utc > ?"
+            " ORDER BY created_for, template_id, instance",
+            (to_utc(now),),
+        )
+        return [_row_to_task(r) for r in rows]
+
+    def has_any(self, template_id: str) -> bool:
+        row = self.conn.execute("SELECT 1 FROM tasks WHERE template_id = ? LIMIT 1", (template_id,)).fetchone()
+        return row is not None
+
     # --- update -------------------------------------------------------------
 
     def mark_done(self, task_id: int, completed_at: datetime, bonus: int = 0) -> Task:
