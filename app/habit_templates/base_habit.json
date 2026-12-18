@@ -1,51 +1,20 @@
 {
-  metadata : {
-    id : ""
+  "version": 1,
+  "id": "take-vitamins",
+  "name": "Take vitamins",
+  "active": true,
+  "tags": [],
+  "project_codes": [],
+  "schedule": {
+    "create_at": "00:30",
+    "period": "day",
+    "on": []
   },
-  
-  header : {
-    name : "",
-    tags: [],
-    projectCodes : []
-    
-  },
-
-  schedule : {
-    toplevel : {
-      time : "00:30",
-      scoring : {
-        mode : {
-          binary : "True",
-          timer : "False",
-          length : "00:00"
-              },
-        rewards : {
-          points : 1,
-          streak : 7,
-          streakBonus : 3
-        },
-                }
-      },
-    cycle : {
-      weekwise : {
-        on : "True"
-                  },
-      monthwise : {
-        on : "False"
-                  },
-      quarterwise : {
-        on : "False"
-                    },
-
-  yearwise : {
-        on : "False"
-              }
-            },
-
-    repeats : {
-      all : "True",
-      cycles : []
+  "scoring": {
+    "mode": "binary",
+    "target_minutes": 0,
+    "points": 1,
+    "streak_length": 7,
+    "streak_bonus": 3
+  }
 }
-}
-}
-
