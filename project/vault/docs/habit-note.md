@@ -47,10 +47,19 @@ until they're done or their period ends. Timer habits show their target but are 
 A day with no tasks gets no note. If the markers are damaged (one deleted, or duplicated), circadia
 stops and reports it rather than guessing; fix them by hand.
 
+## Ticking off
+
+Tick a box and the next `populate` (or `collect`) marks that task done. It uses the time the note
+was last saved, or the Tasks plugin's `✅` date if that's earlier, so a box ticked at 23:50 still
+counts even if circadia runs after midnight. A tick made after a task expired isn't counted, and
+is reported.
+
+Unticking a task that's already done doesn't undo it: circadia reports it and ticks the box again
+on the next update. Lines without a task id, and `[-]` (cancelled) boxes, are ignored.
+
 ## Not yet
 
-- Reading ticks back into circadia (`collect`) is the next cycle-1 item; until then ticks stay in
-  the note and nothing is scored.
+- Scores and streaks from those ticks come with the scoring item.
 - The layout is a placeholder until the note template is designed.
 - The Tasks plugin has no global filter in Immrama, so these checkboxes show up in vault-wide Tasks
   queries.

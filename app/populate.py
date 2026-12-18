@@ -1,5 +1,7 @@
 """populate: the heart of circadia. One run, in order:
 
+0. collect: read ticks back from the sinks first (see `app/collect.py`), so a
+   task ticked before it expired is done before step 2 could mark it missed
 1. load the templates from `templates_dir`, keeping the active ones (a bad file
    is reported and skipped, never fatal)
 2. expire: open tasks past their expiry become `missed`
@@ -27,6 +29,7 @@ from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from zoneinfo import ZoneInfo
 
+from app.collect import CollectReport, collect
 from app.data_models.habit import HabitTemplate, Task, load_templates
 from app.schedule import due_instances, is_expired, local_zone
 from app.settings import Settings
@@ -47,14 +50,16 @@ class RunReport:
     sent: dict[str, int] = field(default_factory=dict)  # sink → tasks sent (or that would be)
     errors: tuple[str, ...] = ()  # bad templates, sink problems; none are fatal
     previews: dict[str, tuple[str, str | None]] = field(default_factory=dict)  # dry run: sink → (where, text)
+    collected: CollectReport | None = None  # step 0
 
     @property
     def ok(self) -> bool:
-        return not self.errors
+        return not self.errors and (self.collected is None or self.collected.ok)
 
     def summary(self) -> list[str]:
         verb = "would create" if self.dry_run else "created"
-        lines = [
+        lines = self.collected.summary() if self.collected else []
+        lines += [
             f"{'Dry run: ' if self.dry_run else ''}{self.templates} active template(s); "
             f"{verb} {len(self.created)} task(s), {len(self.missed)} missed",
         ]
@@ -89,12 +94,18 @@ def populate(
     tasks, runs = TaskRepository(conn), RunRepository(conn)
     errors: list[str] = []
 
+    # 0. collect ticks first
+    collected = collect(settings, conn, now=now, dry_run=dry_run, sinks=sinks)
+
     # 1. templates
     templates = _load_active(settings, errors)
 
     # 2. expire overdue open tasks
     missed: list[Task] = []
+    done_in_dry_run = {t.id for t in collected.done} if dry_run else set()
     for task in tasks.overdue(now):
+        if task.id in done_in_dry_run:
+            continue
         missed.append(task if dry_run else tasks.mark_missed(task.id))
 
     # 3. create due tasks (catching up since the last run)
@@ -167,6 +178,7 @@ def populate(
         sent=sent,
         errors=tuple(errors),
         previews=previews,
+        collected=collected,
     )
 
     # 5. record the run

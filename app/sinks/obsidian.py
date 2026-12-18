@@ -16,7 +16,14 @@ Updating an existing note:
 
 The layout is a placeholder until the note template item: `render_line`,
 `render_new_note` and `render_block` are the only functions that decide it.
-`collect` is filled in by "Obsidian completions - reading ticks back".
+
+Reading ticks back (`collect`): every note matching `note_path` (modified since
+the last collect) is read; a line ticked `[x]` reports its task done. The time
+is the note's modification time, or, if a plugin stamped a done date
+(`✅ 2026-12-18`) earlier than that, the end of that day. A task ticked on
+several notes reports its earliest tick. `shown_open` reports tasks whose
+newest note shows them unticked and no note shows them ticked, so collect can
+spot an untick. Lines without a task id are ignored.
 """
 
 from __future__ import annotations
@@ -24,10 +31,12 @@ from __future__ import annotations
 import re
 from collections.abc import Sequence
 from dataclasses import dataclass
-from datetime import date, datetime
+from datetime import UTC, date, datetime, time, timedelta
 from pathlib import Path, PurePosixPath
+from zoneinfo import ZoneInfo
 
 from app.data_models.habit import Task, TaskStatus
+from app.schedule import at_local, local_zone
 from libs.apis.obsidian import (
     BlockError,
     ChecklistItem,
@@ -45,6 +54,7 @@ from .base import Completion, SinkError
 START = "<!-- circadia:start -->"
 END = "<!-- circadia:end -->"
 TASK_ID = re.compile(r"<!--\s*task:(\d+)\s*-->")
+DONE_DATE = re.compile(r"✅\s*(\d{4}-\d{2}-\d{2})")
 
 
 @dataclass(frozen=True)
@@ -56,9 +66,10 @@ class ObsidianSettings:
 class ObsidianSink:
     name = "obsidian"
 
-    def __init__(self, settings: ObsidianSettings | None = None) -> None:
+    def __init__(self, settings: ObsidianSettings | None = None, tz: ZoneInfo | None = None) -> None:
         self.settings = settings or ObsidianSettings()
         self.vault = Vault(self.settings.vault_path)
+        self.tz = tz or local_zone()
 
     def note_ref(self, day: date) -> str:
         """The note's path relative to the vault, e.g. `Habits/H-2026-12-18.md` (the tasks' sink_ref)."""
@@ -82,7 +93,72 @@ class ObsidianSink:
         return {t.id: ref for t in tasks}
 
     def collect(self, since: datetime | None = None) -> list[Completion]:
-        raise NotImplementedError("Obsidian completions: see dev item 'Obsidian completions - reading ticks back'")
+        """A Completion per task ticked in a note modified at/after `since` (all notes if None)."""
+        scan = self.scan(since)
+        return sorted(scan.ticked.values(), key=lambda c: (c.completed_at, c.task_id))
+
+    def shown_open(self, since: datetime | None = None) -> dict[int, datetime]:
+        """Task id → mtime of its newest note, for tasks shown unticked there and ticked nowhere."""
+        return self.scan(since).open
+
+    def scan(self, since: datetime | None = None) -> NoteScan:
+        """Read every habit note (modified at/after `since`) and gather ticked and open task lines."""
+        problems = self.vault.check()
+        if problems:
+            raise SinkError("; ".join(problems))
+        ticked: dict[int, Completion] = {}
+        newest: dict[int, tuple[date, datetime, bool]] = {}  # id → (note date, mtime, checked there)
+        notes: list[str] = []
+        for day, path in self.notes():
+            mtime = datetime.fromtimestamp(path.stat().st_mtime, UTC)
+            if since is not None and mtime < since:
+                continue
+            notes.append(self.vault.relative(path))
+            try:
+                body = read_block(path.read_text(encoding="utf-8"), START, END) or ""
+            except BlockError:
+                continue  # send reports broken markers; nothing reliable to read here
+            for item in parse_checklist(body):
+                if not isinstance(item, ChecklistItem):
+                    continue
+                m = TASK_ID.search(item.line)
+                if not m:
+                    continue
+                task_id = int(m[1])
+                if item.checked:
+                    at = self._tick_time(item.line, mtime)
+                    if task_id not in ticked or at < ticked[task_id].completed_at:
+                        ticked[task_id] = Completion(task_id, at)
+                if item.status in " xX" and (task_id not in newest or day >= newest[task_id][0]):
+                    newest[task_id] = (day, mtime, item.checked)
+        open_ = {tid: mtime for tid, (_, mtime, checked) in newest.items() if not checked and tid not in ticked}
+        return NoteScan(ticked, open_, tuple(notes))
+
+    def notes(self) -> list[tuple[date, Path]]:
+        """(date, path) of every note matching `note_path`, oldest first."""
+        pattern = self.settings.note_path
+        regex = re.compile(re.escape(pattern).replace(re.escape("{date}"), r"(\d{4}-\d{2}-\d{2})") + r"\Z")
+        found = []
+        for path in self.vault.root.glob(pattern.replace("{date}", "*")):
+            m = regex.match(path.relative_to(self.vault.root).as_posix())
+            if m and path.is_file():
+                try:
+                    found.append((date.fromisoformat(m[1]), path))
+                except ValueError:
+                    continue
+        return sorted(found)
+
+    def _tick_time(self, line: str, mtime: datetime) -> datetime:
+        m = DONE_DATE.search(line)
+        if m:
+            try:
+                done_day = date.fromisoformat(m[1])
+            except ValueError:
+                return mtime
+            end_of_day = at_local(done_day + timedelta(days=1), time(0, 0), self.tz) - timedelta(seconds=1)
+            if end_of_day < mtime:
+                return end_of_day
+        return mtime
 
     def check(self) -> list[str]:
         problems = [f"sinks.obsidian.vault_path: {p}" for p in self.vault.check()]
@@ -131,6 +207,13 @@ class ObsidianSink:
             return self.vault.resolve(ref)
         except VaultError as e:
             raise SinkError(str(e)) from e
+
+
+@dataclass(frozen=True)
+class NoteScan:
+    ticked: dict[int, Completion]  # task id → earliest tick
+    open: dict[int, datetime]  # task id → newest note's mtime, for tasks unticked there and nowhere ticked
+    notes: tuple[str, ...]  # notes read, relative to the vault
 
 
 # --------------------------------------------------------------------------- #
