@@ -12,7 +12,7 @@ from .db import from_utc, to_date, to_utc
 
 _COLUMNS = (
     "id, template_id, name, period_key, instance, created_for, expires_at_utc, scoring, "
-    "template_hash, status, completed_at_utc, bonus_awarded, sink, sink_ref"
+    "template_hash, status, completed_at_utc, completed_via, bonus_awarded, sink, sink_ref"
 )
 
 
@@ -118,7 +118,7 @@ class TaskRepository:
 
     # --- update -------------------------------------------------------------
 
-    def mark_done(self, task_id: int, completed_at: datetime, bonus: int = 0) -> Task:
+    def mark_done(self, task_id: int, completed_at: datetime, bonus: int = 0, via: str | None = None) -> Task:
         """open/missed → done. Marking a done task done again changes nothing."""
         task = self._require(task_id)
         if task.status is TaskStatus.DONE:
@@ -126,8 +126,23 @@ class TaskRepository:
         if task.status is TaskStatus.SKIPPED:
             raise TaskStateError(f"task {task_id} was skipped; it can't be marked done")
         self.conn.execute(
-            "UPDATE tasks SET status = 'done', completed_at_utc = ?, bonus_awarded = ? WHERE id = ?",
-            (to_utc(completed_at), bonus, task_id),
+            "UPDATE tasks SET status = 'done', completed_at_utc = ?, bonus_awarded = ?, completed_via = ?"
+            " WHERE id = ?",
+            (to_utc(completed_at), bonus, via, task_id),
+        )
+        self.conn.commit()
+        return self._require(task_id)
+
+    def undo_done(self, task_id: int, now: datetime) -> Task:
+        """done → open (or missed, if it has expired by `now`), clearing the completion and bonus."""
+        task = self._require(task_id)
+        if task.status is not TaskStatus.DONE:
+            raise TaskStateError(f"task {task_id} is {task.status.value}, not done; nothing to undo")
+        status = "missed" if now >= task.expires_at else "open"
+        self.conn.execute(
+            "UPDATE tasks SET status = ?, completed_at_utc = NULL, completed_via = NULL, bonus_awarded = 0"
+            " WHERE id = ?",
+            (status, task_id),
         )
         self.conn.commit()
         return self._require(task_id)
@@ -176,6 +191,7 @@ def _row_to_task(row: sqlite3.Row) -> Task:
         template_hash=row["template_hash"],
         status=TaskStatus(row["status"]),
         completed_at=from_utc(row["completed_at_utc"]),
+        completed_via=row["completed_via"],
         bonus_awarded=row["bonus_awarded"],
         sink=row["sink"],
         sink_ref=row["sink_ref"],
