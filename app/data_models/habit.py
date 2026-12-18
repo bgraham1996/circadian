@@ -394,6 +394,7 @@ class Task:
     scoring: Scoring
     status: TaskStatus = TaskStatus.OPEN
     completed_at: datetime | None = None
+    completed_via: str | None = None  # where it was ticked: a sink name, 'cli', 'tui'
     bonus_awarded: int = 0
     sink: str | None = None
     sink_ref: str | None = None

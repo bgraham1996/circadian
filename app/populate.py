@@ -190,19 +190,6 @@ def populate(
     return report
 
 
-def run_populate(dry_run: bool = False, settings: Settings | None = None) -> RunReport:
-    """Load the config, open the database and populate: what `circadia populate` will call."""
-    from app.settings import load_settings
-    from app.storage import open_db
-
-    settings = settings or load_settings()
-    conn = open_db(settings.circadia.db_path)
-    try:
-        return populate(settings, conn, dry_run=dry_run)
-    finally:
-        conn.close()
-
-
 def _load_active(settings: Settings, errors: list[str]) -> list[HabitTemplate]:
     folder = settings.circadia.templates_dir
     if not folder.is_dir():
@@ -212,10 +199,3 @@ def _load_active(settings: Settings, errors: list[str]) -> list[HabitTemplate]:
     errors += [f"template skipped: {e}" for e in result.errors]
     return list(result.active)
 
-
-if __name__ == "__main__":  # `uv run python -m app.populate [--dry-run]` until CLI v1 lands
-    import sys
-
-    report = run_populate(dry_run="--dry-run" in sys.argv[1:])
-    print("\n".join(report.summary()))
-    sys.exit(0 if report.ok else 1)

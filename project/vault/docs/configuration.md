@@ -63,5 +63,5 @@ The file is checked strictly, and every problem is reported at once, each naming
 unknown sections or keys (typos like `db_pth`), wrong types (`sinks: obsidian` instead of a list),
 values outside their choices, and unknown or duplicate sink names.
 
-`circadia config` (coming with CLI v1) will print every setting and whether it came from the file or
-the default.
+`circadia config` prints every setting, whether it came from the file or the default, and each sink's
+health (see [[cli]]).

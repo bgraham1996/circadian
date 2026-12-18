@@ -6,6 +6,7 @@ Map of content for **circadia**'s vault — its project-management and documenta
 
 - [[Dashboards]] — the live [[Dev Items]] board (status / backlog / by-area / by-cycle)
 - `docs/overview.md` — what this project does (feature-facing)
+- [[cli]] — the `circadia` command
 - [[habit-template-format]] — the JSON format for habit templates
 - [[configuration]] — the config file and sinks
 - [[populate]] — what a populate run does

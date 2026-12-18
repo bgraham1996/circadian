@@ -55,9 +55,9 @@ def tasks(conn):
 
 def test_migrations_apply_once():
     c = connect()
-    assert migrate(c, MIGRATIONS) == [1]
+    assert migrate(c, MIGRATIONS) == [1, 2]
     assert migrate(c, MIGRATIONS) == []
-    assert current_version(c) == 1
+    assert current_version(c) == 2
     tables = {r[0] for r in c.execute("SELECT name FROM sqlite_master WHERE type = 'table'")}
     assert {"tasks", "score_entries", "runs", "schema_version"} <= tables
 
@@ -68,7 +68,7 @@ def test_open_db_creates_the_folder_and_file(tmp_path):
     c.close()
     assert path.is_file()
     c = open_db(path)  # reopening doesn't re-run migrations
-    assert current_version(c) == 1
+    assert current_version(c) == 2
     c.close()
 
 

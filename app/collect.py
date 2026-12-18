@@ -17,6 +17,8 @@ task shown unticked in a note edited after it was done is **reported, not
 undone**; the next note update ticks it again.
 
 populate runs this first, so one run does both. `dry_run=True` changes nothing.
+`circadia done` uses the same `apply_completion`, so a task scores the same
+however it's ticked.
 """
 
 from __future__ import annotations
@@ -103,21 +105,13 @@ def collect(
             if task is None:
                 errors.append(f"sink {sink.name}: ticked task {c.task_id} isn't in the database; ignored")
                 continue
-            if task.status is TaskStatus.DONE or any(t.id == task.id for t in done):
+            if any(t.id == task.id for t in done):
                 continue
-            if task.status is TaskStatus.SKIPPED:
-                notices.append(f"{task.label} ({task.period_key}) was skipped; its tick in {sink.name} is ignored")
-                continue
-            if c.completed_at >= task.expires_at:
-                notices.append(
-                    f"{task.label} ({task.period_key}) was ticked in {sink.name} after it expired; not counted"
-                )
-                continue
-            bonus = bonus_for(task, c.completed_at)
-            if dry_run:
-                done.append(replace(task, status=TaskStatus.DONE, completed_at=c.completed_at, bonus_awarded=bonus))
-            else:
-                done.append(tasks.mark_done(task.id, c.completed_at, bonus))
+            outcome = apply_completion(tasks, task, c.completed_at, via=sink.name, bonus_for=bonus_for, dry_run=dry_run)
+            if outcome.task is not None:
+                done.append(outcome.task)
+            elif outcome.notice:
+                notices.append(outcome.notice)
 
         for task_id, seen_at in shown_open.items():
             task = tasks.get(task_id)
@@ -138,22 +132,36 @@ def collect(
     return report
 
 
-def run_collect(dry_run: bool = False, settings: Settings | None = None) -> CollectReport:
-    """Load the config, open the database and collect: what `circadia collect` will call."""
-    from app.settings import load_settings
-    from app.storage import open_db
-
-    settings = settings or load_settings()
-    conn = open_db(settings.circadia.db_path)
-    try:
-        return collect(settings, conn, dry_run=dry_run)
-    finally:
-        conn.close()
+@dataclass(frozen=True)
+class Outcome:
+    task: Task | None = None  # the task, now done (None if nothing changed)
+    notice: str = ""  # why not, when it's worth saying (already done says nothing)
 
 
-if __name__ == "__main__":  # `uv run python -m app.collect [--dry-run]` until CLI v1 lands
-    import sys
+def apply_completion(
+    tasks: TaskRepository,
+    task: Task,
+    completed_at: datetime,
+    *,
+    via: str,
+    bonus_for: BonusFn,
+    dry_run: bool = False,
+) -> Outcome:
+    """The one way a task becomes done, whether ticked in a sink or with `circadia done`.
 
-    report = run_collect(dry_run="--dry-run" in sys.argv[1:])
-    print("\n".join(report.summary()))
-    sys.exit(0 if report.ok else 1)
+    Already done → nothing. Skipped → notice. Completed at/after expiry → notice,
+    not counted. Otherwise done, stamped with the time, where it came from and
+    its streak bonus.
+    """
+    if task.status is TaskStatus.DONE:
+        return Outcome()
+    where = f" in {via}" if via != "cli" else ""
+    if task.status is TaskStatus.SKIPPED:
+        return Outcome(notice=f"{task.label} ({task.period_key}) was skipped; its tick{where} is ignored")
+    if completed_at >= task.expires_at:
+        return Outcome(notice=f"{task.label} ({task.period_key}) was ticked{where} after it expired; not counted")
+    bonus = bonus_for(task, completed_at)
+    if dry_run:
+        return Outcome(replace(task, status=TaskStatus.DONE, completed_at=completed_at,
+                               completed_via=via, bonus_awarded=bonus))
+    return Outcome(tasks.mark_done(task.id, completed_at, bonus, via=via))

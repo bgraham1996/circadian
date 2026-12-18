@@ -29,7 +29,7 @@ Fill in the `libs/config/` stubs (`config.py`, `config_service.py`): one place t
   ```
 - [x] `config_service.py`: find the file (`$CIRCADIA_CONFIG`, then `~/.config/circadia/config.yaml`), parse ~~with stdlib `tomllib`~~ as YAML (PyYAML `safe_load`), apply defaults, reject unknown keys and bad types with a message naming the key.
 - [x] Keep the lib generic (no habit logic): the app declares its keys; each sink declares its own `[sinks.<name>]` section.
-- [ ] `circadia config` (in [[CLI v1]]) prints the effective settings and where they came from.
+- [x] `circadia config` (in [[CLI v1]]) prints the effective settings and where they came from. *(2026-12-18: built in `app/cli.py` on `cycle-1/cli`, with sink health too.)*
 - [x] Tests: defaults, overrides, unknown key, bad type, env var path.
 
 # Decisions

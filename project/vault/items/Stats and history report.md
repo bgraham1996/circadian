@@ -21,6 +21,9 @@ See how you're doing over time: completion rate per habit, streak history, point
 - [ ] A Stats screen in the TUI once [[TUI - today view]] exists.
 - [ ] Tests on fixed task fixtures.
 
+# Notes from cycle 1 (2026-12-18)
+- Cycle 1's `Scorer.habits()` and `circadia score` already give per-habit current/best streak and completion rate; `periods()` and `status_at()` in `app/scoring.py` answer "as of" questions, which a heatmap can reuse.
+
 # Dependencies
 ##### Depends on
 - [[Scoring and streaks]]

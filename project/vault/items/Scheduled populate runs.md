@@ -23,6 +23,9 @@ Make populate run by itself so the 00:30 "take vitamins" task appears without yo
 - [ ] A lock file so overlapping runs can't race.
 - [ ] Tests: plist generation, the lock; a manual check that launchd fires it.
 
+# Notes from cycle 1 (2026-12-18)
+- populate is idempotent and catches up (cycle 1), so option B holds. It has **no lock yet**: two overlapping runs could both try to create the same task (the unique key makes the second a no-op) and write the note twice; still worth the lock file.
+
 # Dependencies
 ##### Depends on
 - [[Populate command]]
