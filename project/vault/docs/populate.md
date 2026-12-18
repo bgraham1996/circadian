@@ -13,6 +13,9 @@ Code: `app/populate.py`. Until [[CLI v1]] adds `circadia populate`, run it with
 
 ## What one run does
 
+0. **Collects** ticks from the sinks first (`app/collect.py`; also runnable on its own with
+   `uv run python -m app.collect [--dry-run]`), so a habit ticked before it expired is done before
+   step 2 could mark it missed.
 1. **Loads templates** from `templates_dir` (see [[configuration]]). Only `active` ones are used. A
    broken file is reported and skipped; it never stops the run.
 2. **Expires** open tasks whose time is up: they become `missed`.
