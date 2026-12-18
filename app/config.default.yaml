@@ -1,0 +1,19 @@
+# circadia config: every setting with its default.
+#
+# Copy to ~/.config/circadia/config.yaml (or point $CIRCADIA_CONFIG at a file) and
+# keep only what you change; anything left out uses the default shown here.
+# circadia never writes this file. `~` is expanded in paths.
+# Quote values that start with { or contain ": " (e.g. "{date}.md").
+
+circadia:
+  db_path: ~/.local/share/circadia/circadia.db   # the SQLite database
+  templates_dir: ~/.config/circadia/habits       # one JSON file per habit
+  week_starts_on: mon                            # mon … sun
+  sinks:                                         # where populate sends tasks, in order
+    - obsidian
+
+sinks:
+  obsidian:
+    vault_path: ~/Vaults/Immrama/Immrama         # must be an Obsidian vault (has .obsidian/)
+    note_path: Habits/{date}.md                  # relative to the vault; {date} → YYYY-MM-DD
+  memory:                                        # in-memory sink for tests/dry runs; no settings
