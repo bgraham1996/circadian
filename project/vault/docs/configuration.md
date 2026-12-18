@@ -48,7 +48,7 @@ A **sink** is where tasks are sent to be actioned, and where completions are rea
 
 | Sink | Status | Settings |
 |---|---|---|
-| `obsidian` | settings and health check done; writing the note and reading ticks back come next in cycle 1 | `vault_path`, `note_path` |
+| `obsidian` | writes the daily habit note; reading ticks back comes next in cycle 1 (see [[habit-note]]) | `vault_path`, `note_path` |
 | `memory` | done (tests and dry runs; nothing leaves the process) | none |
 
 An empty list (`sinks: []`) is allowed: tasks are still recorded in the database.
