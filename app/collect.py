@@ -10,7 +10,7 @@ collect run). For each one:
 - a tick made before the task expired counts, even if the task has since been
   marked missed; a tick after expiry is reported and not counted
 - otherwise the task becomes done, stamped with the tick time and its streak
-  bonus (`bonus_for`, filled in by the scoring item; 0 until then)
+  bonus (`bonus_for`; by default `Scorer.bonus_for_completion`, see `app/scoring.py`)
 
 Unticks: if a sink can say which tasks it shows unticked (`shown_open`), a done
 task shown unticked in a note edited after it was done is **reported, not
@@ -25,6 +25,7 @@ import sqlite3
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass, replace
 from datetime import UTC, datetime
+from zoneinfo import ZoneInfo
 
 from app.data_models.habit import Task, TaskStatus
 from app.settings import Settings
@@ -68,12 +69,17 @@ def collect(
     now: datetime | None = None,
     dry_run: bool = False,
     sinks: Sequence[Sink] | None = None,
-    bonus_for: BonusFn = no_bonus,
+    bonus_for: BonusFn | None = None,
+    tz: ZoneInfo | None = None,
 ) -> CollectReport:
     now = (now or datetime.now(UTC)).astimezone(UTC)
     if sinks is None:
         sinks = build_sinks(settings.circadia.sinks, settings.sinks)
     tasks, runs = TaskRepository(conn), RunRepository(conn)
+    if bonus_for is None:
+        from app.scoring import Scorer
+
+        bonus_for = Scorer(conn, tz).bonus_for_completion
     last = runs.last(RUN_KIND)
     since = last.started_at if last else None
 

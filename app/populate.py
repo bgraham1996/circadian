@@ -95,7 +95,7 @@ def populate(
     errors: list[str] = []
 
     # 0. collect ticks first
-    collected = collect(settings, conn, now=now, dry_run=dry_run, sinks=sinks)
+    collected = collect(settings, conn, now=now, dry_run=dry_run, sinks=sinks, tz=tz)
 
     # 1. templates
     templates = _load_active(settings, errors)

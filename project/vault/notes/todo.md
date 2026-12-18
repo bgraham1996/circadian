@@ -19,7 +19,8 @@ tags: [todo, working]
 - [x] [[Obsidian sink - daily habit note]] (merged 2026-12-18)
 - [ ] Decide: keep habit checkboxes out of vault-wide Tasks queries?
 - [x] [[Obsidian completions - reading ticks back]] (merged 2026-12-18)
-- [ ] Next: [[Scoring and streaks]]
+- [x] [[Scoring and streaks]] (merged 2026-12-18)
+- [ ] Next: [[CLI v1]]
 
 ## Next
 
