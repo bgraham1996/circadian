@@ -8,6 +8,7 @@ Map of content for **circadia**'s vault — its project-management and documenta
 - `docs/overview.md` — what this project does (feature-facing)
 - [[habit-template-format]] — the JSON format for habit templates
 - [[configuration]] — the config file and sinks
+- [[populate]] — what a populate run does
 - `wiki/design.md` — architecture & decisions (engineering-facing)
 - `notes/todo.md` — the live working list
 - [[roadmap]] — the plan across cycles, shared decisions and open questions

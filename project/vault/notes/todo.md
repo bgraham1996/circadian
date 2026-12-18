@@ -15,7 +15,8 @@ tags: [todo, working]
 - [x] Merge `cycle-1/habit-templates` (template format + model) (2026-12-18)
 - [x] [[Config service]] and [[Sink interface - where tasks are sent]] (merged 2026-12-18)
 - [x] [[SQLite schema and repository]] and [[Schedule engine - when is a task due]] (merged 2026-12-18)
-- [ ] Next: [[Populate command]]
+- [x] [[Populate command]] (merged 2026-12-18)
+- [ ] Next: [[Obsidian sink - daily habit note]]
 
 ## Next
 
