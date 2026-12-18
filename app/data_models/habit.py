@@ -11,6 +11,7 @@ Stdlib only. Everything is a frozen dataclass; validation lives in one place
 
 from __future__ import annotations
 
+import hashlib
 import json
 import re
 from dataclasses import dataclass, field
@@ -167,6 +168,11 @@ class HabitTemplate:
             "schedule": self.schedule.to_dict(),
             "scoring": self.scoring.to_dict(),
         }
+
+    def content_hash(self) -> str:
+        """Short hash of the template's content: which version produced a task."""
+        canonical = json.dumps(self.to_dict(), sort_keys=True, separators=(",", ":"))
+        return hashlib.sha256(canonical.encode()).hexdigest()[:16]
 
     @classmethod
     def from_file(cls, path: Path) -> HabitTemplate:
@@ -391,6 +397,7 @@ class Task:
     bonus_awarded: int = 0
     sink: str | None = None
     sink_ref: str | None = None
+    template_hash: str = ""  # HabitTemplate.content_hash() of the version that made it
     id: int | None = None  # assigned by the repository
 
     @classmethod
@@ -412,6 +419,7 @@ class Task:
             created_for=created_for,
             expires_at=expires_at,
             scoring=template.scoring,
+            template_hash=template.content_hash(),
         )
 
     @property
