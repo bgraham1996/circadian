@@ -33,7 +33,7 @@ circadia:
 sinks:
   obsidian:
     vault_path: ~/Vaults/Immrama/Immrama         # must be an Obsidian vault (has .obsidian/)
-    note_path: Habits/{date}.md                  # relative to the vault; {date} → YYYY-MM-DD
+    note_path: Habits/H-{date}.md                # relative to the vault; {date} → YYYY-MM-DD (e.g. H-2026-12-18.md)
   memory:                                        # in-memory sink for tests/dry runs; no settings
 ```
 

@@ -84,7 +84,14 @@ The same date can't be listed twice.
   file reusing an `id` is skipped too.
 - **Timer habits are completed by a tick**, like binary ones, for now. Recording minutes comes later.
 
-## Not settled yet
+## Dates that don't exist in every period
 
-- Dates that don't exist in every period (`31` in a 30-day month, `02-29` outside a leap year): the
-  plan is that they fall on the period's last day / Feb 28. Decided when the schedule engine is built.
+They fall on the last day instead of being skipped: `31` in a 30-day month is the 30th, `02-29`
+outside a leap year is Feb 28, `m2-31` is the last day of the quarter's second month. Two entries
+can then land on the same date (e.g. `[30, -1]` in February); they stay two separate tasks.
+
+## When tasks appear and expire
+
+Each task is created on its date at `create_at` (local time) and expires when the next period's
+tasks would be created: the start of the next period at `create_at`. A daily habit at `00:30` runs
+00:30 → 00:30; a weekly one created on Thursday expires at the start of next week.
