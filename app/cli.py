@@ -7,7 +7,9 @@
     circadia done TASK_ID [--at WHEN]   /   circadia undo TASK_ID
     circadia score
     circadia templates [--all]    /   circadia templates check
+    circadia templates enable|disable ID
     circadia config
+    circadia tui                  # the live view (Textual)
 
 `--config PATH` (before the command) uses another config file, like
 `$CIRCADIA_CONFIG`. Exit codes: 0 ok, 1 something was reported, 2 bad config.
@@ -26,7 +28,7 @@ from rich.console import Console
 from rich.table import Table
 
 from app.collect import apply_completion, collect
-from app.data_models.habit import HabitTemplate, Period, Task, TaskStatus, load_templates
+from app.data_models.habit import HabitTemplate, Period, Task, TaskStatus, TemplateError, load_templates
 from app.populate import populate
 from app.schedule import local_zone, next_due, period_kind, period_of
 from app.scoring import Scorer
@@ -156,7 +158,7 @@ def today(env: Env, at: datetime | None) -> None:
     day = now.astimezone(env.tz).date()
     live = TaskRepository(env.conn).live(now)
     console = _console()
-    console.print(f"[bold]Today[/bold] — {_day(day)}    score [bold]{Scorer(env.conn, env.tz).score(now).total}[/bold]")
+    console.print(f"[bold]Today[/bold] — {fmt_day(day)}    score [bold]{Scorer(env.conn, env.tz).score(now).total}[/bold]")
     if not live:
         console.print("No tasks yet. Add templates to the templates folder (`circadia templates`), "
                       "then run `circadia populate`.", markup=False)
@@ -172,7 +174,7 @@ def today(env: Env, at: datetime | None) -> None:
         table.add_column()
         for t in group:
             box = "[green]✓[/green]" if t.status is TaskStatus.DONE else "·"
-            extra = f"  [dim]{_period_phrase(t)}[/dim]" if t in longer else ""
+            extra = f"  [dim]{period_phrase(t)}[/dim]" if t in longer else ""
             table.add_row(str(t.id), box, f"{_escape(t.label)}{extra}")
         console.print(table)
 
@@ -282,8 +284,8 @@ def templates(ctx: click.Context, show_all: bool) -> None:
         table.add_column(col)
     for t in shown:
         nxt = next_due(t, now, week_starts_on=env.settings.circadia.week_starts_on, tz=env.tz)
-        row = [t.id, _escape(t.name), _escape(_schedule_phrase(t)),
-               _when(nxt, env) if nxt else "—", str(scorer.streak(t.id, now))]
+        row = [t.id, _escape(t.name), _escape(schedule_phrase(t)),
+               fmt_when(nxt, env.tz) if nxt else "—", str(scorer.streak(t.id, now))]
         if show_all:
             row.append("yes" if t.active else "[dim]no[/dim]")
         table.add_row(*row)
@@ -311,6 +313,54 @@ def templates_check(env: Env) -> None:
             console.print(f"      - {p}", markup=False)
     console.print(f"{len(result.templates)} ok, {len(result.errors)} with problems")
     sys.exit(1 if result.errors else 0)
+
+
+@templates.command("enable")
+@click.argument("template_id")
+@click.pass_obj
+def templates_enable(env: Env, template_id: str) -> None:
+    """Make a template active: the next populate creates its tasks again."""
+    _set_active(env, template_id, True)
+
+
+@templates.command("disable")
+@click.argument("template_id")
+@click.pass_obj
+def templates_disable(env: Env, template_id: str) -> None:
+    """Make a template inactive: the next populate stops creating its tasks (existing ones stay)."""
+    _set_active(env, template_id, False)
+
+
+def _set_active(env: Env, template_id: str, active: bool) -> None:
+    from app.template_files import find_template, set_active
+
+    folder = env.settings.circadia.templates_dir
+    console = _console()
+    template = find_template(load_templates(folder), template_id) if folder.is_dir() else None
+    if template is None:
+        console.print(f"[red]No template '{_escape(template_id)}'[/red] in {folder}. "
+                      "`circadia templates --all` lists them.")
+        sys.exit(1)
+    if template.active is active:
+        console.print(f"{_escape(template.name)} is already {'active' if active else 'inactive'}.")
+        return
+    try:
+        set_active(template, active)
+    except TemplateError as e:
+        console.print(f"[red]Couldn't change it:[/red] {_escape(str(e))}")
+        sys.exit(1)
+    state = "active: the next populate creates its tasks" if active else \
+        "inactive: the next populate stops creating its tasks (open ones stay)"
+    console.print(f"{_escape(template.name)} is now {state}.")
+
+
+@cli.command()
+@click.pass_obj
+def tui(env: Env) -> None:
+    """Open the live view: today's tasks, streaks and score; tick tasks with space."""
+    from app.tui import run  # lazy: keep plain CLI commands from importing Textual
+
+    run(env.settings, env.conn, env.tz)
 
 
 @cli.command("config")
@@ -344,22 +394,22 @@ def _escape(text: str) -> str:
     return text.replace("[", r"\[")
 
 
-def _day(d: date) -> str:
+def fmt_day(d: date) -> str:
     return f"{d.strftime('%a')} {d.day} {d.strftime('%b')}"
 
 
-def _when(dt: datetime, env: Env) -> str:
-    local = dt.astimezone(env.tz)
-    return f"{_day(local.date())} {local.strftime('%H:%M')}"
+def fmt_when(dt: datetime, tz) -> str:
+    local = dt.astimezone(tz)
+    return f"{fmt_day(local.date())} {local.strftime('%H:%M')}"
 
 
-def _period_phrase(task: Task) -> str:
+def period_phrase(task: Task) -> str:
     word = {Period.WEEK: "this week", Period.MONTH: "this month", Period.QUARTER: "this quarter",
             Period.YEAR: "this year"}.get(period_kind(task.period_key), "")
-    return f"{word}, from {_day(task.created_for)}" if word else ""
+    return f"{word}, from {fmt_day(task.created_for)}" if word else ""
 
 
-def _schedule_phrase(t: HabitTemplate) -> str:
+def schedule_phrase(t: HabitTemplate) -> str:
     s = t.schedule
     at = s.create_at.strftime("%H:%M")
     if s.period is Period.DAY:

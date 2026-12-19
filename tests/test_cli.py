@@ -68,7 +68,7 @@ def s(tmp_path, monkeypatch):
 def test_help():
     result = CliRunner().invoke(cli, ["--help"])
     assert result.exit_code == 0
-    for cmd in ("populate", "collect", "today", "done", "undo", "score", "templates", "config"):
+    for cmd in ("populate", "collect", "today", "done", "undo", "score", "templates", "config", "tui"):
         assert cmd in result.output
 
 
@@ -227,3 +227,21 @@ def test_populate_reports_errors_with_exit_1(s):
     result = s.run("populate", "--at", AT)
     assert result.exit_code == 1
     assert "not valid JSON" in result.output
+
+
+def test_templates_enable_disable(s):
+    result = s.run("templates", "disable", "vitamins")
+    assert result.exit_code == 0, result.output
+    assert "Vitamins is now inactive" in result.output
+    assert json.loads((s.templates / "vitamins.json").read_text())["active"] is False
+    assert "already inactive" in s.run("templates", "disable", "vitamins").output
+    assert "vitamins" not in s.run("templates").output
+    result = s.run("templates", "enable", "vitamins")
+    assert "Vitamins is now active" in result.output
+    assert json.loads((s.templates / "vitamins.json").read_text())["active"] is True
+
+
+def test_templates_enable_unknown(s):
+    result = s.run("templates", "enable", "nope")
+    assert result.exit_code == 1
+    assert "No template 'nope'" in result.output

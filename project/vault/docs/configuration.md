@@ -30,6 +30,9 @@ circadia:
   sinks:                                         # where populate sends tasks, in order
     - obsidian
 
+ui:
+  theme: circadia                                # the TUI's colours; or terminal: follow the terminal's (see [[tui]])
+
 sinks:
   obsidian:
     vault_path: ~/Vaults/Immrama/Immrama         # must be an Obsidian vault (has .obsidian/)

@@ -95,6 +95,13 @@ class RunRepository:
         ).fetchone()
         return _row_to_run(row) if row else None
 
+    def recent(self, limit: int = 10) -> list[Run]:
+        """The newest `limit` runs of any kind, newest first."""
+        rows = self.conn.execute(
+            "SELECT * FROM runs ORDER BY started_at_utc DESC, id DESC LIMIT ?", (limit,)
+        ).fetchall()
+        return [_row_to_run(r) for r in rows]
+
     def _get(self, run_id: int) -> Run:
         return _row_to_run(self.conn.execute("SELECT * FROM runs WHERE id = ?", (run_id,)).fetchone())
 
