@@ -12,6 +12,7 @@ tags: [ui, tui, textual]
 ---
 > [!info] 2026-12-18: first version on branch `cycle-2/tui`: `circadia tui` (`app/tui.py`), styled after hourglass's TUI (top bar, hairline panels, footer keys; `circadia`/`terminal` themes via a new `ui.theme` setting). Panels: today, this week (one row per weekly habit), habits (score, 10-period history, streaks), runs. Keys `space`/`u` tick/untick via `apply_completion(via="tui")`/`undo_done`, `p` populate, `c` collect, `t` templates. 16 pilot tests (316 total pass). Doc: [[tui]].
 > [!info] 2026-12-18: `?` help screen (keys + marks legend); `space` in the templates dialog switches a template on/off via `app/template_files.set_active` (shared with the new `circadia templates enable|disable`). 325 tests pass.
+> [!info] 2026-12-19: clear (terminal) background in both themes; activity heatmap panel (`app/heatmap.py`, key `a`): brightness = share of that day's tasks done (per-day, not global), colour = that day's score, pink → cyan relative to the best day in view. 334 tests pass.
 > [!todo] Left: "use score" dialog (needs [[Score ledger - score used]]); checked-in screenshots.
 
 # Summary
