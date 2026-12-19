@@ -10,7 +10,7 @@ tags: [design, plan, roadmap]
 
 *The plan for circadia across its first cycles: the model, what each cycle delivers, the build order, the decisions the items share, and the questions still open. Each feature's own plan is in its dev item on the [[Dev Items]] board; each cycle has a note in `cycles/`.*
 
-Status: **Cycle 1 built** (2026-12-18). All eleven items are merged to `master`, ending with [[CLI v1]]. The plan was made on 2026-12-17 (three rounds of Ben's answers); decisions made while building are listed under *Decided while building* below. User docs: [[cli]], [[habit-template-format]], [[configuration]], [[populate]], [[habit-note]], [[scoring]]. Engineering overview: [[design]].
+Status: **Cycle 1 closed** (built 2026-12-18, closed 2026-12-19; retro in [[Cycle 1]]). **Cycle 2 in progress**: the TUI ([[tui]]) and `templates enable|disable` are merged. The plan was made on 2026-12-17 (three rounds of Ben's answers); decisions made while building are listed under *Decided while building* below. User docs: [[cli]], [[tui]], [[habit-template-format]], [[configuration]], [[populate]], [[habit-note]], [[scoring]]. Engineering overview: [[design]].
 
 ## How circadia works
 
@@ -109,7 +109,7 @@ flowchart LR
 - **"Missed" is judged by expiry time** (proposed; Ben to confirm): a task counts as missed once it has expired undone, which is when populate marks it. Lets past-dated questions work.
 - **Streaks count periods**; gaps with no tasks don't break them; skipped tasks are neutral.
 - **Stored times are UTC**; the schedule uses the machine's zone (`$TZ`, else /etc/localtime).
-- **Ticks keep their source**: `completed_via` = `obsidian` or `cli` (later `tui`). `circadia done` and collect share one code path.
+- **Ticks keep their source**: `completed_via` = `obsidian`, `cli` or `tui`. `circadia done` and collect share one code path.
 - **Populate sends today's live tasks on every run** and the Obsidian sink only rewrites a note when it changed (instead of tracking "out of date").
 
 ## Open questions

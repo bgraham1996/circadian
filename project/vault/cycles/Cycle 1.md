@@ -1,16 +1,16 @@
 ---
 StartDate: 2026-12-18
-EndDate:
+EndDate: 2026-12-18
 Version: 0.1.0
 Priority: 🔴
-Status: In Progress
-DevStatus: In progress
+Status: ✅ Done
+DevStatus: ✅ Done
 Cycle: "1"
 ReviewCount: 0
 ---
 
-> [!summary] **Status 2026-12-18** (day 1)
-> All 11 items Done and merged to `master` (CLI v1 merged 2026-12-18; 300 tests pass). Every "done when" below is met. Ready to close (retro + carry-overs) when Ben says so. Open questions for Ben: the Tasks-query item (Backlog: "Keep habit checkboxes out of Tasks queries"); whether "missed = expired undone" is the right rule ([[Scoring and streaks]]).
+> [!success] **Closed 2026-12-19** (built in 1 day, 2026-12-18)
+> All 11 items Done and merged to `master` (`ca180da`, 300 tests then). Every "done when" below was met. Nothing carried over. See the retro at the end.
 
 # Cycle Objectives
 **Core loop:** templates → populate → Obsidian note → collect → score.
@@ -39,3 +39,16 @@ Done when:
 9. [[Obsidian completions - reading ticks back]]
 10. [[Scoring and streaks]]
 11. [[CLI v1]]
+
+# Retro (2026-12-19)
+**Delivered:** the whole core loop. JSON habit templates (`app/data_models/habit.py`), YAML config, SQLite storage with migrations, the schedule engine (daily and set dates per week/month/quarter/year, DST-safe), populate with catch-up and dry runs, the Obsidian habit note (marked block, atomic writes), collecting ticks back, streaks/bonuses/score, and the click CLI (`populate`, `collect`, `today`, `done`, `undo`, `score`, `templates`, `config`). 300 offline tests. First real use started 2026-12-19 with 8 habits.
+
+**Carried over:** nothing; all 11 items Done. Follow-ups found while building were filed as Backlog items: [[Keep habit checkboxes out of Tasks queries]], [[Undo unticks the habit note]], [[Rename packages to circadia]].
+
+**What went well:** building item by item, each merged with tests, kept `master` working throughout; one completion path (`apply_completion`) made `done`, collect and later the TUI agree on scoring; storing UTC and snapshotting points on tasks avoided history bugs.
+
+**What to change:**
+- Run populate on a schedule ([[Scheduled populate runs]]): starting real use showed that a missed manual run costs a day's tasks (they come back as missed).
+- A first populate mid-week creates that week's past tasks; starting cleanly needed a one-off script. A "start from today" rule for new habits (or [[Pause and retire templates]]) should cover it.
+- Open questions carried into cycle 2: the Tasks-query choice (recommend a `#habit` tag) and whether "missed = expired undone" is the right rule ([[Scoring and streaks]]).
+
