@@ -32,17 +32,26 @@ class CircadiaSettings:
     sinks: tuple[str, ...] = ("obsidian",)  # where populate sends tasks, in order
 
 
+THEMES = ("circadia", "terminal")  # ui.theme values; app/tui.py maps them to Textual themes
+
+
+@dataclass(frozen=True)
+class UISettings:
+    theme: str = field(default="circadia", metadata={"choices": THEMES})
+
+
 @dataclass(frozen=True)
 class Settings:
     circadia: CircadiaSettings
     sinks: Mapping[str, Any]  # every registered sink's settings, by name
     source: Path | None = None  # the file read, or None for all defaults
     from_file: frozenset[str] = frozenset()  # dotted keys the file set
+    ui: UISettings = UISettings()
 
     def explain(self) -> list[tuple[str, Any, str]]:
         """(dotted key, value, "file" | "default") for every setting — for `circadia config`."""
         rows: list[tuple[str, Any, str]] = []
-        sections = [("circadia", self.circadia)] + [(f"sinks.{n}", s) for n, s in sorted(self.sinks.items())]
+        sections = [("circadia", self.circadia), ("ui", self.ui)] + [(f"sinks.{n}", s) for n, s in sorted(self.sinks.items())]
         for prefix, section in sections:
             for key, value in as_dict(section).items():
                 dotted = f"{prefix}.{key}"
@@ -53,11 +62,13 @@ class Settings:
 def settings_from_dict(data: Mapping[str, Any], source: Path | None = None) -> Settings:
     """Validate parsed YAML into Settings; raise ConfigError listing every problem."""
     problems: list[str] = []
-    for key in sorted(set(data) - {"circadia", "sinks"}):
+    for key in sorted(set(data) - {"circadia", "ui", "sinks"}):
         problems.append(f"unknown section '{key}'" if isinstance(data[key], dict) else f"unknown key '{key}'")
 
     core = build_section(CircadiaSettings, data.get("circadia"), "circadia", problems)
     from_file = {f"circadia.{k}" for k in core.from_file}
+    ui = build_section(UISettings, data.get("ui"), "ui", problems)
+    from_file |= {f"ui.{k}" for k in ui.from_file}
 
     known = set(registered())
     for name in core.value.sinks:
@@ -81,7 +92,7 @@ def settings_from_dict(data: Mapping[str, Any], source: Path | None = None) -> S
 
     if problems:
         raise ConfigError(problems, source)
-    return Settings(core.value, sinks, source, frozenset(from_file))
+    return Settings(core.value, sinks, source, frozenset(from_file), ui.value)
 
 
 def load_settings(env: Mapping[str, str] | None = None) -> Settings:
