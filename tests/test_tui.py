@@ -369,3 +369,26 @@ def test_a_template_switched_off_gets_no_new_tasks(env):
     set_active(HabitTemplate.from_file(env.templates / "piano.json"), False)
     populate(env.settings, env.conn, now=SAT, sinks=[], tz=LONDON)
     assert {t.template_id for t in env.tasks()} == {"meditate", "vitamins"}
+
+
+def test_activity_panel_shows_the_heatmap_and_toggles(env):
+    first_week(env)
+
+    async def scenario(app, pilot):
+        await pilot.press("space")  # meditate done: today 1 of 2
+        await pilot.pause()
+        shown = text(app, "activity")
+        assert "Mon" in shown and "■" in shown and "score" in shown
+        assert "1/13 done" in shown and "of 5" in shown  # Tue–Sat: 2 dailies a day + 3 piano
+        await pilot.press("a")
+        await pilot.pause()
+        assert not app.query_one("#activity").display
+
+    drive(make(env), scenario)
+
+
+def test_backgrounds_are_clear(env):
+    async def scenario(app, pilot):
+        assert app.screen.styles.background.ansi == -1  # ansi_default: the terminal's own background
+
+    drive(make(env), scenario)

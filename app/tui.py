@@ -35,6 +35,7 @@ from textual.widgets.option_list import Option
 
 from app.cli import fmt_day, fmt_when, schedule_phrase
 from app.collect import apply_completion, collect
+from app import heatmap
 from app.data_models.habit import HabitTemplate, Period, Task, TaskStatus, TemplateError, load_templates
 from app.populate import populate
 from app.schedule import instance_dates, next_due, period_kind, period_of
@@ -58,8 +59,11 @@ RUN_ROWS = 6         # runs panel: newest runs shown
 # Two themes, picked by `ui.theme` in the config. Both define the same `cd-*`
 # variables, which the CSS uses instead of `$panel-lighten-N` etc.: derived shades
 # can't be computed from the terminal's ANSI colours. Same layout and palette roles
-# as hourglass (near-black background, hairline borders, one accent, state colours
-# only where they mean something); the accent here is a dusk lavender, not sand.
+# as hourglass (hairline borders, one accent, state colours only where they mean
+# something); the accent here is a dusk lavender, not sand. Both leave the background
+# clear (`cd-bg` = the terminal's own background), so the view sits in your terminal's
+# look as hourglass's `terminal` theme does; `background` stays a real colour only so
+# Textual can derive muted text shades from it.
 THEME = Theme(
     name="circadia",
     primary="#A9A1F0",     # lavender
@@ -76,18 +80,20 @@ THEME = Theme(
     variables={
         "border": "#A9A1F0",
         "border-blurred": "#30363D",
-        "footer-background": "#0E1116",
+        "footer-background": "ansi_default",
         "footer-key-foreground": "#A9A1F0",
-        "footer-key-background": "#0E1116",
+        "footer-key-background": "ansi_default",
         "footer-description-foreground": "#6E7681",
-        "footer-item-background": "#0E1116",
+        "footer-item-background": "ansi_default",
         "block-cursor-background": "#A9A1F0",
         "block-cursor-foreground": "#0E1116",
         "cd-line": "#30363D",        # panel borders
-        "cd-bar": "#161B22",         # top bar background
+        "cd-bg": "ansi_default",     # the terminal's own background
+        "cd-bar": "ansi_default",    # top bar background
+        "cd-toast": "#161B22",
         "cd-on-accent": "#0E1116",   # text on the coloured badge
         "cd-select": "#1C2128",      # highlighted row in lists
-        "cd-scrim": "#0E1116 70%",   # behind dialogs
+        "cd-scrim": "ansi_default",  # behind dialogs
     },
 )
 
@@ -112,7 +118,9 @@ TERMINAL_THEME = replace(
         "footer-description-foreground": "ansi_bright_black",
         "footer-item-background": "ansi_default",
         "cd-line": "ansi_bright_black",
+        "cd-bg": "ansi_default",
         "cd-bar": "ansi_default",
+        "cd-toast": "ansi_default",
         "cd-on-accent": "ansi_black",
         "cd-select": "ansi_default",
         "cd-scrim": "ansi_default",
@@ -205,6 +213,7 @@ class Snapshot:
     month: int                    # earned since the month started
     streaks: dict[str, int]       # template id -> current streak
     runs: tuple[Run, ...]
+    days: dict[date, heatmap.Day]  # per-day counts for the activity heatmap
 
     @property
     def rows(self) -> tuple[Row, ...]:
@@ -254,6 +263,7 @@ def read_snapshot(conn: sqlite3.Connection, now: datetime, tz: ZoneInfo, *, week
         month=earned_since(day.replace(day=1)),
         streaks={h.stats.template_id: h.stats.current_streak for h in habits},
         runs=tuple(RunRepository(conn).recent(RUN_ROWS)),
+        days=heatmap.daily(repo.list()),
     )
 
 
@@ -357,6 +367,21 @@ def habits_text(snap: Snapshot) -> str:
         return score + "\n[dim]no history yet[/dim]"
     header = f"[dim]{'':{HABIT_WIDTH}}  {'recent':>{HISTORY}}  {'streak':>6}  {'best':>4}  {'done':>5}[/dim]"
     return "\n".join([score, "", header, *(habit_row(h) for h in snap.habits)])
+
+
+def activity_text(snap: Snapshot, weeks: int, week_starts_on: str = "mon") -> str:
+    """The activity panel: the heatmap (see app/heatmap.py), its legend and a summary line."""
+    grid = heatmap.calendar(snap.day, weeks, week_starts_on)
+    first = next(d for d in grid[0] if d is not None)
+    lines = heatmap.heatmap_lines(snap.days, snap.day, weeks, week_starts_on, today=snap.day)
+    s = heatmap.summarise(snap.days, first, snap.day)
+    lines += ["", heatmap.legend(s.best_score)]
+    if s.days:
+        rate = f"{s.done / s.tasks:.0%}" if s.tasks else "—"
+        best = f"{SEP}[dim]best[/dim] {fmt_day(s.best_day)} (+{s.best_score})" if s.best_score else ""
+        lines.append(f"[b $primary]{s.done}[/][dim]/{s.tasks} done ({rate}){SEP}"
+                     f"{plural(s.perfect, 'perfect day')} of {s.days}[/dim]{best}")
+    return "\n".join(lines)
 
 
 def run_row(run: Run, tz: ZoneInfo) -> str:
@@ -471,7 +496,7 @@ HELP_KEYS = [
     ("p", "populate: collect, create due tasks, mark missed, write the note"),
     ("c", "collect now: read ticks back from the note"),
     ("t", "templates: see them, space switches one on or off"),
-    ("h  r", "show / hide the habits and runs panels"),
+    ("a  h  r", "show / hide the activity, habits and runs panels"),
     ("?", "this help"),
     ("q", "quit (nothing keeps running)"),
 ]
@@ -481,6 +506,8 @@ HELP_MARKS = [
     ("[dim]–  ·[/dim]", "skipped · still to come this period"),
     ("[$success]●[/]  [$error]○[/]  [b $primary]◐[/]", "history: done · missed · in progress"),
     ("[$success]+1[/] [b $warning]+3[/]", "points earned · a streak bonus"),
+    ("[#F472B6]■[/][#8BA2D2]■[/][#22D3EE]■[/]", "activity: colour = that day's score, pink → cyan (the best day)"),
+    ("[#6B4A6F]■[/] [#F472B6]■[/]", "activity: brightness = share of that day's tasks done"),
 ]
 
 
@@ -515,7 +542,7 @@ class CircadiaApp(App[None]):
     ENABLE_COMMAND_PALETTE = False  # the footer needs the room
 
     CSS = """
-    Screen { align: center top; background: $background; }
+    Screen { align: center top; background: $cd-bg; }
 
     /* top bar: badge left, clock right (as in hourglass) */
     #topbar { dock: top; height: 1; background: $cd-bar; }
@@ -537,28 +564,28 @@ class CircadiaApp(App[None]):
     #today { border: round $primary; border-title-color: $primary; border-subtitle-color: $primary; }
     .complete #today { border: round $success; border-title-color: $success; border-subtitle-color: $success; }
 
-    Footer { background: $background; }
+    Footer { background: $cd-bg; }
 
-    Toast { background: $cd-bar; border-left: outer $primary; }
+    Toast { background: $cd-toast; border-left: outer $primary; }
     Toast.-error { border-left: outer $error; }
     Toast.-warning { border-left: outer $warning; }
 
     TemplatesScreen, HelpScreen { align: center middle; background: $cd-scrim; }
     #help {
         width: 86; max-width: 100%; height: auto; max-height: 90%; padding: 1 2;
-        border: round $primary; background: $background;
+        border: round $primary; background: $cd-bg;
         border-title-color: $primary; border-title-style: bold;
         border-subtitle-color: $text-muted;
     }
     #picker {
         width: 100; max-width: 100%; height: auto; max-height: 80%; padding: 0 1 1 1;
-        border: round $primary; background: $background;
+        border: round $primary; background: $cd-bg;
         border-title-color: $primary; border-title-style: bold;
         border-subtitle-color: $text-muted;
     }
     #folder { margin: 1 1; }
     #template-header { padding: 0 1; text-wrap: nowrap; text-overflow: clip; }
-    #template-list { height: auto; max-height: 20; border: none; background: $background; }
+    #template-list { height: auto; max-height: 20; border: none; background: $cd-bg; }
     #template-list > .option-list--option-highlighted {
         background: $cd-select; color: $foreground; text-style: none;
     }
@@ -579,6 +606,7 @@ class CircadiaApp(App[None]):
         Binding("t", "templates", "templates"),
         Binding("h", "toggle_panel('habits')", "habits", show=False),  # kept out of the footer for width
         Binding("r", "toggle_panel('runs')", "runs", show=False),
+        Binding("a", "toggle_panel('activity')", "activity", show=False),
         Binding("question_mark", "help", "help", key_display="?"),
         Binding("q", "quit", "quit"),
     ]
@@ -602,7 +630,7 @@ class CircadiaApp(App[None]):
             yield Static("", id="topstate")
             yield Static("", id="clock")
         with Vertical(id="main"):
-            for name in ("today", "longer", "habits", "runs"):
+            for name in ("today", "longer", "activity", "habits", "runs"):
                 panel = Static("", id=name, classes="panel")
                 panel.border_title = name
                 yield panel
@@ -619,6 +647,7 @@ class CircadiaApp(App[None]):
         self._longer = self.query_one("#longer", Static)
         self._habits = self.query_one("#habits", Static)
         self._runs = self.query_one("#runs", Static)
+        self._activity = self.query_one("#activity", Static)
         self._runs.display = False  # `r` shows it
         self._runs.border_subtitle = "populate / collect"
         self.sync()
@@ -666,6 +695,11 @@ class CircadiaApp(App[None]):
         self._habits.border_subtitle = f"last {HISTORY} periods" if snap.habits else ""
         self._habits.update(habits_text(snap))
         self._runs.update(runs_text(snap, self.tz))
+        if self._activity.display:
+            inner = (self._main.size.width or 80) - 4  # the panel's border and padding
+            weeks = heatmap.weeks_that_fit(inner)
+            self._activity.border_subtitle = f"last {weeks} weeks"
+            self._activity.update(activity_text(snap, weeks, self.settings.circadia.week_starts_on))
 
         self._topstate.update(status_line(snap))
         complete = bool(snap.daily) and complete_count(snap.daily) == len(snap.daily)
@@ -766,8 +800,9 @@ class CircadiaApp(App[None]):
         self.sync()
 
     def action_toggle_panel(self, name: str) -> None:
-        panel = self._habits if name == "habits" else self._runs
+        panel = {"habits": self._habits, "runs": self._runs, "activity": self._activity}[name]
         panel.display = not panel.display
+        self.refresh_view()
 
     def action_help(self) -> None:
         self.push_screen(HelpScreen())
