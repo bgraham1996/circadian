@@ -43,6 +43,10 @@ Layers, from the bottom:
 - **`app/populate.py`, `app/collect.py`, `app/scoring.py`**: the use cases. `collect.apply_completion`
   is the single path by which a task becomes done (sinks and `circadia done`).
 - **`app/cli.py`**: click + rich; no logic of its own.
+- **`app/tui.py`**: Textual, styled after hourglass's TUI; a front-end over the same use cases
+  (ticks go through `apply_completion(via="tui")`). `app/heatmap.py` is its pure activity heatmap.
+- **`app/template_files.py`**: the only code that writes template JSON (`set_active`, used by
+  `circadia templates enable|disable` and the TUI's on/off switch).
 
 Invariants worth keeping:
 - Tasks are unique per `(template_id, period_key, instance)`, so populate is idempotent.

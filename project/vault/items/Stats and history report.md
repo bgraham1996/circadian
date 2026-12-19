@@ -10,6 +10,8 @@ StartDate:
 EndDate: 
 tags: [core, reports]
 ---
+> [!info] 2026-12-19: an all-habits calendar heatmap already exists in the TUI's activity panel (`app/heatmap.py`, pure: per-day counts, brightness = done share of that day's tasks, colour = day score pink → cyan). Reuse it for the CLI/per-habit heatmap here rather than building another.
+
 # Summary
 See how you're doing over time: completion rate per habit, streak history, points per week, and a calendar heatmap of done tasks.
 
