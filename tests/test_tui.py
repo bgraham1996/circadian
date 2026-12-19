@@ -310,6 +310,7 @@ def test_terminal_theme_from_config(env):
 
     async def scenario(app, pilot):
         assert app.theme == "circadia-terminal"
+        assert app.native_ansi_color
 
     drive(RecordingApp(s, env.conn, LONDON, clock=env.clock), scenario)
 
@@ -390,5 +391,6 @@ def test_activity_panel_shows_the_heatmap_and_toggles(env):
 def test_backgrounds_are_clear(env):
     async def scenario(app, pilot):
         assert app.screen.styles.background.ansi == -1  # ansi_default: the terminal's own background
+        assert app.native_ansi_color  # else Textual converts ansi_default to a fixed colour
 
     drive(make(env), scenario)

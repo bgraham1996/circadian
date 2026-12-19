@@ -77,6 +77,10 @@ THEME = Theme(
     warning="#E5C07B",     # streak bonus
     error="#F7768E",       # missed
     dark=True,
+    # Without ansi=True, Textual runs every colour through an ANSI→truecolour filter that
+    # turns `ansi_default` (the clear background) into a fixed colour. Hex colours are
+    # unaffected; hourglass's terminal theme gets this from Textual's ansi-dark.
+    ansi=True,
     variables={
         "border": "#A9A1F0",
         "border-blurred": "#30363D",
@@ -88,6 +92,8 @@ THEME = Theme(
         "block-cursor-background": "#A9A1F0",
         "block-cursor-foreground": "#0E1116",
         "cd-line": "#30363D",        # panel borders
+        "ansi-background": "ansi_default",  # ansi=True themes must define these two
+        "ansi-foreground": "ansi_default",
         "cd-bg": "ansi_default",     # the terminal's own background
         "cd-bar": "ansi_default",    # top bar background
         "cd-toast": "#161B22",
