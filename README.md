@@ -9,6 +9,7 @@ you tick them off there (or with `circadia done`), and circadia keeps streaks an
 ```bash
 git clone git@github.com:bgraham1996/circadian.git && cd circadian
 uv sync                                   # installs the `circadia` command into .venv
+uv tool install --editable .              # or: put `circadia` on PATH everywhere (source edits are live)
 
 # 1. a habit: copy the example template into the templates folder and edit it
 mkdir -p ~/.config/circadia/habits
@@ -41,12 +42,14 @@ time and catches up after days off.
 | `circadia done ID [--at WHEN]` / `circadia undo ID` | Complete (or un-complete) a task without Obsidian |
 | `circadia score` | Total, this week, this month, and each habit's streaks |
 | `circadia templates [--all]` / `circadia templates check` | List templates with their next due time / validate them |
+| `circadia templates enable ID` / `disable ID` | Switch a template on or off |
 | `circadia config` | Effective settings, where each came from, sink health |
+| `circadia tui` | Live view: today, this week, streaks, score; `space` ticks, `t` switches templates on/off, `?` help |
 
 `--config PATH` before the command uses another config file (like `$CIRCADIA_CONFIG`).
 
-Docs live in the project vault: `project/vault/docs/` (cli, habit-template-format, configuration,
-populate, habit-note, scoring).
+Docs live in the project vault: `project/vault/docs/` (cli, tui, habit-template-format,
+configuration, populate, habit-note, scoring).
 
 ## Development
 

@@ -21,7 +21,9 @@ a quickstart.*
 | `circadia score` | Total score, earned this week and this month, and each habit's current/best streak and completion rate |
 | `circadia templates [--all]` | Active templates (all with `--all`): schedule, next due time, current streak |
 | `circadia templates check` | Validate every template file, listing each problem |
+| `circadia templates enable ID` / `disable ID` | Switch a template on or off (rewrites `active` in its file; the next populate follows, existing tasks stay) |
 | `circadia config` | Effective settings, whether each came from the file or the default, and each sink's health |
+| `circadia tui` | The live view: today's tasks, this week's habits, streaks and score; tick with `space` (see [[tui]]) |
 
 **Options.** `--config PATH` goes before the command and uses another config file (like
 `$CIRCADIA_CONFIG`; see [[configuration]]). `--at WHEN` pretends it's another time, e.g.
